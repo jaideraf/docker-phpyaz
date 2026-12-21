@@ -1,7 +1,7 @@
 # This is the Dockerfile for jaideraf/phpyaz
 FROM ubuntu:26.04
 
-FROM php:8.5.12-apache
+FROM php:8.5.14-apache
 
 # set timezone
 ENV TZ=America/Sao_Paulo
