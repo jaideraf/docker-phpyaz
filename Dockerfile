@@ -1,6 +1,4 @@
 # This is the Dockerfile for jaideraf/phpyaz
-FROM ubuntu:26.04
-
 FROM php:8.6-apache
 
 # set timezone
@@ -26,26 +24,18 @@ RUN echo "deb [signed-by=/usr/share/keyrings/indexdata.gpg] https://ftp.indexdat
     && wget -qO - https://ftp.indexdata.com/debian/indexdata.asc \
     | gpg --dearmor | tee /usr/share/keyrings/indexdata.gpg >/dev/null
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    libyaz5 \
-    libyaz5-dev \
-    yaz \
-    yaz-icu \
-    && rm -rf /var/lib/apt/lists/*
-
-# install phpyaz 1.2.6 (PHP 8.6-compatible upstream source)
-RUN set -eux; \
-    wget -O /tmp/yaz.tgz https://codeload.github.com/indexdata/phpyaz/tar.gz/3a5716e2507418089f28ad49fcf1200a750cd915; \
-    mkdir /tmp/yaz; \
-    tar -xzf /tmp/yaz.tgz -C /tmp/yaz --strip-components=1; \
-    cd /tmp/yaz; \
-    phpize; \
-    ./configure; \
-    make -j"$(nproc)"; \
-    make install; \
-    docker-php-ext-enable yaz; \
-    cd /; \
-    rm -rf /tmp/yaz /tmp/yaz.tgz
+# install YAZ and the phpyaz extension
+RUN --mount=type=bind,from=ghcr.io/php/pie:1.6.4-bin,source=/pie,target=/usr/local/bin/pie \
+    set -eux; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends \
+        libyaz5-dev \
+        unzip \
+        yaz \
+        yaz-icu; \
+    pie install --no-cache indexdata/yaz:1.2.6; \
+    apt-get purge -y unzip; \
+    rm -rf /var/lib/apt/lists/* /root/.pie
 
 # install intl extension
 RUN docker-php-ext-configure intl
