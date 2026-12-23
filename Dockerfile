@@ -1,7 +1,7 @@
 # This is the Dockerfile for jaideraf/phpyaz
 FROM ubuntu:26.04
 
-FROM php:8.5.14-apache
+FROM php:8.6-apache
 
 # set timezone
 ENV TZ=America/Sao_Paulo
@@ -33,9 +33,19 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     yaz-icu \
     && rm -rf /var/lib/apt/lists/*
 
-# install phpyaz extension
-RUN pecl install yaz
-RUN docker-php-ext-enable yaz
+# install phpyaz 1.2.6 (PHP 8.6-compatible upstream source)
+RUN set -eux; \
+    wget -O /tmp/yaz.tgz https://codeload.github.com/indexdata/phpyaz/tar.gz/3a5716e2507418089f28ad49fcf1200a750cd915; \
+    mkdir /tmp/yaz; \
+    tar -xzf /tmp/yaz.tgz -C /tmp/yaz --strip-components=1; \
+    cd /tmp/yaz; \
+    phpize; \
+    ./configure; \
+    make -j"$(nproc)"; \
+    make install; \
+    docker-php-ext-enable yaz; \
+    cd /; \
+    rm -rf /tmp/yaz /tmp/yaz.tgz
 
 # install intl extension
 RUN docker-php-ext-configure intl
